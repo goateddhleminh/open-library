@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #fafafa;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f4f4f5;
+  --fg: #09090b;
+  --fg-muted: #52525b;
+  --border: rgba(9, 9, 11, 0.1);
+  --border-strong: rgba(9, 9, 11, 0.2);
+  --accent: #059669;
+  --accent-soft: rgba(16, 185, 129, 0.12);
+  --accent-fg: #ffffff;
+  --glass: rgba(255, 255, 255, 0.72);
+  --ring: #10b981;
+}
+
+.dark {
+  --bg: #09090b;
+  --bg-elevated: #111114;
+  --bg-subtle: rgba(255, 255, 255, 0.035);
+  --fg: #fafafa;
+  --fg-muted: #a1a1aa;
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.14);
+  --accent-fg: #052e16;
+  --glass: rgba(9, 9, 11, 0.72);
+  --ring: #10b981;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark light;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Apple-style instant pointer-down feedback */
+.tactile {
+  transition: transform 100ms ease-out, background-color 180ms ease, border-color 180ms ease;
+}
+
+.tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Accessible focus rings */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

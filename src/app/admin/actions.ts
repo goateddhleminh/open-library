@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireOwnerSession } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { isTabKey } from '@/lib/constants';
+import { filterValidCategoryId, sanitizeHttpUrl } from '@/lib/sanitize';
 import { dedupeSlug, slugify } from '@/lib/slug';
 import type { ItemInput, TabKey } from '@/lib/types';
 
@@ -48,10 +49,10 @@ export async function upsertItemAction(input: ItemInput) {
     content,
     tags: input.tags.map((t) => t.trim()).filter(Boolean),
     tools: input.tools.map((t) => t.trim()).filter(Boolean),
-    source_url: input.source_url?.trim() || null,
+    source_url: sanitizeHttpUrl(input.source_url),
     source_author: input.source_author?.trim() || null,
-    preview_image_url: input.preview_image_url?.trim() || null,
-    live_url: input.live_url?.trim() || null,
+    preview_image_url: sanitizeHttpUrl(input.preview_image_url),
+    live_url: sanitizeHttpUrl(input.live_url),
     status: input.tab === 'ideas' ? input.status ?? 'spark' : null,
     is_featured: Boolean(input.is_featured),
   };
@@ -93,21 +94,24 @@ export async function bulkUpsertItemsAction(items: ItemInput[]) {
     return { ok: false, error: 'No items to import.', count: 0 };
   }
 
+  const { data: existingCats } = await supabase.from('categories').select('id');
+  const validCategoryIds = new Set((existingCats ?? []).map((c) => c.id as string));
+
   const rows = items
     .filter((it) => it.title.trim() && it.content.trim() && isTabKey(it.tab))
     .map((it) => ({
       slug: slugify(it.slug?.trim() || it.title),
       tab: it.tab,
-      category_id: it.category_id || null,
+      category_id: filterValidCategoryId(it.category_id, validCategoryIds),
       title: it.title.trim(),
       description: it.description.trim() || it.content.trim().slice(0, 140),
       content: it.content.trim(),
       tags: (it.tags ?? []).map((t) => t.trim()).filter(Boolean),
       tools: (it.tools ?? []).map((t) => t.trim()).filter(Boolean),
-      source_url: it.source_url?.trim() || null,
+      source_url: sanitizeHttpUrl(it.source_url),
       source_author: it.source_author?.trim() || null,
-      preview_image_url: it.preview_image_url?.trim() || null,
-      live_url: it.live_url?.trim() || null,
+      preview_image_url: sanitizeHttpUrl(it.preview_image_url),
+      live_url: sanitizeHttpUrl(it.live_url),
       status: it.tab === 'ideas' ? it.status ?? 'spark' : null,
       is_featured: Boolean(it.is_featured),
     }));

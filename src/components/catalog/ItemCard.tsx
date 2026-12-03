@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Download, ExternalLink, Github, Sparkles } from 'lucide-react';
 import { IDEA_STATUS_LABELS } from '@/lib/constants';
 import { tokenizePromptPlaceholders } from '@/lib/placeholders';
+import { sanitizeHttpUrl } from '@/lib/sanitize';
 import { CopyButton } from '@/components/catalog/CopyButton';
 import type { LibraryItem } from '@/lib/types';
 
@@ -22,16 +23,19 @@ function triggerMarkdownDownload(slug: string, content: string) {
 export function ItemCard({ item }: { item: LibraryItem }) {
   const snippet = item.content.slice(0, 220) + (item.content.length > 220 ? '...' : '');
   const promptTokens = item.tab === 'prompts' ? tokenizePromptPlaceholders(snippet) : null;
+  const safeSourceUrl = sanitizeHttpUrl(item.source_url);
+  const safeLiveUrl = sanitizeHttpUrl(item.live_url);
+  const safePreviewUrl = sanitizeHttpUrl(item.preview_image_url);
 
   return (
     <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] transition-colors hover:border-[var(--border-strong)]">
       {/* Design preview image header */}
       {item.tab === 'designs' && (
         <Link href={`/item/${item.slug}`} className="block overflow-hidden border-b border-[var(--border)] bg-[var(--bg-subtle)]">
-          {item.preview_image_url ? (
+          {safePreviewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={item.preview_image_url}
+              src={safePreviewUrl}
               alt={item.title}
               loading="lazy"
               className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
@@ -122,9 +126,9 @@ export function ItemCard({ item }: { item: LibraryItem }) {
       {/* Footer actions + attribution */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--bg-subtle)] px-5 py-3">
         <div className="flex min-w-0 items-center gap-2 text-xs text-[var(--fg-muted)]">
-          {item.source_url ? (
+          {safeSourceUrl ? (
             <a
-              href={item.source_url}
+              href={safeSourceUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-w-0 items-center gap-1.5 truncate font-mono hover:text-[var(--fg)]"
@@ -157,9 +161,9 @@ export function ItemCard({ item }: { item: LibraryItem }) {
             </button>
           )}
 
-          {item.tab === 'designs' && item.live_url && (
+          {item.tab === 'designs' && safeLiveUrl && (
             <a
-              href={item.live_url}
+              href={safeLiveUrl}
               target="_blank"
               rel="noreferrer"
               className="tactile inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"

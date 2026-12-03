@@ -6,12 +6,16 @@ import remarkGfm from 'remark-gfm';
 import { Code, Download, ExternalLink, FileText, Github } from 'lucide-react';
 import { CopyButton } from '@/components/catalog/CopyButton';
 import { tokenizePromptPlaceholders } from '@/lib/placeholders';
+import { sanitizeHttpUrl } from '@/lib/sanitize';
 import type { LibraryItem } from '@/lib/types';
 
 export function ItemDetailClient({ item }: { item: LibraryItem }) {
   const [viewMode, setViewMode] = useState<'formatted' | 'raw'>(
     item.tab === 'prompts' ? 'raw' : 'formatted'
   );
+  const safeSourceUrl = sanitizeHttpUrl(item.source_url);
+  const safeLiveUrl = sanitizeHttpUrl(item.live_url);
+  const safePreviewUrl = sanitizeHttpUrl(item.preview_image_url);
 
   const handleDownload = () => {
     const blob = new Blob([item.content], { type: 'text/markdown;charset=utf-8' });
@@ -46,9 +50,9 @@ export function ItemDetailClient({ item }: { item: LibraryItem }) {
               <span>Download .md</span>
             </button>
           )}
-          {item.source_url && (
+          {safeSourceUrl && (
             <a
-              href={item.source_url}
+              href={safeSourceUrl}
               target="_blank"
               rel="noreferrer"
               className="tactile inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
@@ -57,9 +61,9 @@ export function ItemDetailClient({ item }: { item: LibraryItem }) {
               <span>{item.source_author ? `@${item.source_author}` : 'Original Source'}</span>
             </a>
           )}
-          {item.live_url && (
+          {safeLiveUrl && (
             <a
-              href={item.live_url}
+              href={safeLiveUrl}
               target="_blank"
               rel="noreferrer"
               className="tactile inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
@@ -100,11 +104,11 @@ export function ItemDetailClient({ item }: { item: LibraryItem }) {
       </div>
 
       {/* Preview Image if present */}
-      {item.preview_image_url && (
+      {safePreviewUrl && (
         <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={item.preview_image_url}
+            src={safePreviewUrl}
             alt={item.title}
             className="max-h-[540px] w-full object-contain bg-[var(--bg-subtle)]"
           />

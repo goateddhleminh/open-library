@@ -1,7 +1,15 @@
 import matter from 'gray-matter';
 import { isTabKey } from '@/lib/constants';
+import { sanitizeHttpUrl } from '@/lib/sanitize';
 import { dedupeSlug, slugify } from '@/lib/slug';
 import type { IdeaStatus, ItemInput, TabKey } from '@/lib/types';
+
+const SAFE_MATTER_OPTIONS = {
+  engines: {
+    js: () => ({}),
+    javascript: () => ({}),
+  },
+};
 
 export interface MarkdownFileEntry {
   name: string;
@@ -63,7 +71,7 @@ export function parseMarkdownFiles(
     let body = file.content;
 
     try {
-      const parsed = matter(file.content);
+      const parsed = matter(file.content, SAFE_MATTER_OPTIONS);
       data = (parsed.data ?? {}) as Record<string, unknown>;
       body = parsed.content;
     } catch {
@@ -98,16 +106,15 @@ export function parseMarkdownFiles(
       content: file.content.trim(),
       tags: normalizeStringArray(data.tags),
       tools: normalizeStringArray(data.tools),
-      source_url: typeof data.source_url === 'string' ? data.source_url.trim() || null : null,
+      source_url: sanitizeHttpUrl(data.source_url),
       source_author:
         typeof data.source_author === 'string'
           ? data.source_author.trim() || null
           : typeof data.author === 'string'
             ? data.author.trim() || null
             : null,
-      preview_image_url:
-        typeof data.preview_image_url === 'string' ? data.preview_image_url.trim() || null : null,
-      live_url: typeof data.live_url === 'string' ? data.live_url.trim() || null : null,
+      preview_image_url: sanitizeHttpUrl(data.preview_image_url),
+      live_url: sanitizeHttpUrl(data.live_url),
       status:
         data.status === 'spark' || data.status === 'building' || data.status === 'shipped'
           ? (data.status as IdeaStatus)
@@ -181,11 +188,10 @@ export function parseJsonBackup(raw: string): { items: ItemInput[]; errors: stri
       content,
       tags: normalizeStringArray(row.tags),
       tools: normalizeStringArray(row.tools),
-      source_url: typeof row.source_url === 'string' ? row.source_url.trim() || null : null,
+      source_url: sanitizeHttpUrl(row.source_url),
       source_author: typeof row.source_author === 'string' ? row.source_author.trim() || null : null,
-      preview_image_url:
-        typeof row.preview_image_url === 'string' ? row.preview_image_url.trim() || null : null,
-      live_url: typeof row.live_url === 'string' ? row.live_url.trim() || null : null,
+      preview_image_url: sanitizeHttpUrl(row.preview_image_url),
+      live_url: sanitizeHttpUrl(row.live_url),
       status:
         row.status === 'spark' || row.status === 'building' || row.status === 'shipped'
           ? (row.status as IdeaStatus)

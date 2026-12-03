@@ -1,0 +1,54 @@
+import { getCategoriesByTab, getItemsByTab } from '@/lib/queries';
+import { CatalogShell } from '@/components/catalog/CatalogShell';
+import type { SortKey, TabKey } from '@/lib/types';
+
+export interface TabPageSearchParams {
+  category?: string;
+  tag?: string;
+  q?: string;
+  sort?: string;
+  page?: string;
+}
+
+export async function TabPageServer({
+  tab,
+  searchParams,
+}: {
+  tab: TabKey;
+  searchParams: Promise<TabPageSearchParams>;
+}) {
+  const sp = await searchParams;
+  const sort: SortKey =
+    sp.sort === 'most_copied' || sp.sort === 'az' ? sp.sort : 'newest';
+  const page = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1);
+  const pageSize = 24;
+
+  const [categories, { items, total, allTags }] = await Promise.all([
+    getCategoriesByTab(tab),
+    getItemsByTab({
+      tab,
+      categorySlug: sp.category,
+      tag: sp.tag,
+      search: sp.q,
+      sort,
+      page,
+      pageSize,
+    }),
+  ]);
+
+  return (
+    <CatalogShell
+      tab={tab}
+      categories={categories}
+      items={items}
+      total={total}
+      allTags={allTags}
+      activeCategory={sp.category}
+      activeTag={sp.tag}
+      activeSearch={sp.q}
+      activeSort={sort}
+      page={page}
+      pageSize={pageSize}
+    />
+  );
+}

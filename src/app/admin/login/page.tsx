@@ -1,28 +1,58 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Github, Lock, ShieldAlert } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Github, Lock, Mail, ShieldAlert } from 'lucide-react';
 import { createBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase/client';
 
 function AdminLoginInner() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const errorParam = searchParams.get('error');
-  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState<'email' | 'github' | null>(null);
   const [error, setError] = useState<string | null>(
     errorParam === 'not_owner'
-      ? 'This GitHub account is not configured as the Open Library owner.'
+      ? 'This account is not configured as the Open Library owner.'
       : errorParam === 'auth_failed'
-        ? 'GitHub sign-in failed. Check your Supabase OAuth callback URL.'
+        ? 'Sign-in failed. Check your Supabase Auth settings.'
         : null
   );
+
+  const handleEmailSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isSupabaseConfigured()) {
+      setError('Supabase environment variables are not configured yet.');
+      return;
+    }
+    setLoading('email');
+    setError(null);
+    try {
+      const supabase = createBrowserSupabase();
+      const { error: authErr } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (authErr) {
+        setError(authErr.message);
+        setLoading(null);
+        return;
+      }
+      router.push('/admin');
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sign in.');
+      setLoading(null);
+    }
+  };
 
   const handleGitHubSignIn = async () => {
     if (!isSupabaseConfigured()) {
       setError('Supabase environment variables are not configured yet.');
       return;
     }
-    setLoading(true);
+    setLoading('github');
     setError(null);
     try {
       const supabase = createBrowserSupabase();
@@ -34,11 +64,11 @@ function AdminLoginInner() {
       });
       if (authErr) {
         setError(authErr.message);
-        setLoading(false);
+        setLoading(null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to start GitHub sign-in.');
-      setLoading(false);
+      setLoading(null);
     }
   };
 
@@ -56,7 +86,7 @@ function AdminLoginInner() {
           Owner Admin
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--fg-muted)]">
-          Sign in with your GitHub owner account to publish prompts, import GitHub{' '}
+          Sign in with your owner account to publish prompts, import GitHub{' '}
           <code className="rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-1 py-0.5 font-mono text-xs text-[var(--fg)]">
             SKILL.md
           </code>{' '}
@@ -70,14 +100,57 @@ function AdminLoginInner() {
           </div>
         )}
 
+        <form onSubmit={handleEmailSignIn} className="mt-6 space-y-3.5">
+          <label className="block space-y-1.5 text-xs font-medium text-[var(--fg-muted)]">
+            <span>Owner Email</span>
+            <input
+              required
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="min-h-[42px] w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </label>
+
+          <label className="block space-y-1.5 text-xs font-medium text-[var(--fg-muted)]">
+            <span>Password</span>
+            <input
+              required
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="min-h-[42px] w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={loading !== null}
+            className="tactile flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--accent-fg)] hover:opacity-95 disabled:opacity-50"
+          >
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            <span>{loading === 'email' ? 'Signing in...' : 'Sign in with Email'}</span>
+          </button>
+        </form>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-[var(--fg-muted)]">
+          <span className="h-px flex-1 bg-[var(--border)]" />
+          <span>or</span>
+          <span className="h-px flex-1 bg-[var(--border)]" />
+        </div>
+
         <button
           type="button"
           onClick={handleGitHubSignIn}
-          disabled={loading}
-          className="tactile mt-6 flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--accent-fg)] hover:opacity-95 disabled:opacity-50"
+          disabled={loading !== null}
+          className="tactile flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-2 text-sm font-medium text-[var(--fg)] hover:border-[var(--fg)] disabled:opacity-50"
         >
           <Github className="h-4 w-4" aria-hidden="true" />
-          <span>{loading ? 'Redirecting to GitHub...' : 'Continue with GitHub'}</span>
+          <span>{loading === 'github' ? 'Redirecting to GitHub...' : 'Continue with GitHub'}</span>
         </button>
       </div>
     </div>

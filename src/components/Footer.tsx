@@ -23,7 +23,7 @@ export function Footer() {
             </Link>
           ))}
           <a
-            href="https://github.com"
+            href="https://github.com/goateddhleminh/open-library"
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[var(--fg)] transition-colors hover:border-[var(--border-strong)]"

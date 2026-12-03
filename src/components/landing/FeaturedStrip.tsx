@@ -1,41 +1,38 @@
 import Link from 'next/link';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { LibraryItem } from '@/lib/types';
 
 export function FeaturedStrip({ items }: { items: LibraryItem[] }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent)]">
-            Recently Curated
-          </p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--fg)]">
-            Fresh from the archive
-          </h2>
-        </div>
+    <section className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8">
+      <div className="mb-6 flex items-end justify-between gap-4 border-b border-[var(--border)] pb-3">
+        <h2 className="font-serif text-3xl tracking-tight text-[var(--fg)]">
+          Recently shelved
+        </h2>
         <Link
           href="/prompts"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
         >
           <span>Browse all</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] p-10 text-center">
-          <p className="text-sm font-medium text-[var(--fg)]">
-            The archive is ready for its first curation.
-          </p>
-          <p className="mt-1 text-xs text-[var(--fg-muted)]">
-            Sign in to the Owner Admin panel to post your first prompt, import a GitHub SKILL.md, or bulk-drop markdown files.
-          </p>
+        <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-sm font-medium text-[var(--fg)]">
+              Nothing shelved yet.
+            </p>
+            <p className="mt-1 text-xs text-[var(--fg-muted)]">
+              Sign in at Owner Admin to post your first prompt, pull a GitHub SKILL.md, or drop markdown files in bulk.
+            </p>
+          </div>
           <Link
             href="/admin"
-            className="tactile mt-5 inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-medium text-[var(--fg)] hover:border-[var(--accent)]"
+            className="tactile inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)]"
           >
-            <span>Open Owner Admin</span>
+            <span>Open Admin</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -45,20 +42,15 @@ export function FeaturedStrip({ items }: { items: LibraryItem[] }) {
             <Link
               key={item.id}
               href={`/item/${item.slug}`}
-              className="tactile group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 hover:border-[var(--border-strong)]"
+              style={{ boxShadow: 'var(--shadow-card)' }}
+              className="tactile group flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 hover:border-[var(--border-strong)]"
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[11px] uppercase text-[var(--accent)]">
-                    {item.tab}
-                  </span>
-                  {item.category_name && (
-                    <span className="truncate text-xs text-[var(--fg-muted)]">
-                      {item.category_name}
-                    </span>
-                  )}
+                <div className="flex items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
+                  <span className="font-medium capitalize text-[var(--accent)]">{item.tab}</span>
+                  {item.category_name && <span className="truncate">{item.category_name}</span>}
                 </div>
-                <h3 className="mt-3 line-clamp-1 text-base font-semibold tracking-tight text-[var(--fg)] group-hover:text-[var(--accent)]">
+                <h3 className="mt-2.5 line-clamp-1 font-serif text-xl text-[var(--fg)] group-hover:text-[var(--accent)]">
                   {item.title}
                 </h3>
                 <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--fg-muted)]">
@@ -68,11 +60,10 @@ export function FeaturedStrip({ items }: { items: LibraryItem[] }) {
 
               <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs text-[var(--fg-muted)]">
                 <span className="truncate font-mono">
-                  {item.source_author ? `@${item.source_author}` : 'Curated'}
+                  {item.source_author ? `@${item.source_author}` : 'Open Library'}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[var(--fg)]">
-                  <span>View</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                <span className="font-medium text-[var(--fg)] group-hover:text-[var(--accent)]">
+                  Read →
                 </span>
               </div>
             </Link>

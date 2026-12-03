@@ -67,7 +67,7 @@ export default async function ItemDetailPage({ params }: ItemPageProps) {
           )}
         </div>
 
-        <h1 className="text-3xl font-semibold tracking-tight text-[var(--fg)] sm:text-4xl">
+        <h1 className="font-serif text-4xl tracking-tight text-[var(--fg)] sm:text-5xl">
           {item.title}
         </h1>
         <p className="max-w-2xl text-base leading-relaxed text-[var(--fg-muted)]">

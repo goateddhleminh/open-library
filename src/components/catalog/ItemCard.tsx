@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Download, ExternalLink, Github, Sparkles } from 'lucide-react';
+import { Download, ExternalLink, Github } from 'lucide-react';
 import { IDEA_STATUS_LABELS } from '@/lib/constants';
 import { tokenizePromptPlaceholders } from '@/lib/placeholders';
 import { sanitizeHttpUrl } from '@/lib/sanitize';
@@ -28,7 +28,10 @@ export function ItemCard({ item }: { item: LibraryItem }) {
   const safePreviewUrl = sanitizeHttpUrl(item.preview_image_url);
 
   return (
-    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] transition-colors hover:border-[var(--border-strong)]">
+    <article
+      style={{ boxShadow: 'var(--shadow-card)' }}
+      className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] transition-colors hover:border-[var(--border-strong)]"
+    >
       {/* Design preview image header */}
       {item.tab === 'designs' && (
         <Link href={`/item/${item.slug}`} className="block overflow-hidden border-b border-[var(--border)] bg-[var(--bg-subtle)]">
@@ -41,7 +44,7 @@ export function ItemCard({ item }: { item: LibraryItem }) {
               className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
           ) : (
-            <div className="flex aspect-[16/10] w-full items-center justify-center text-xs font-mono text-[var(--fg-muted)]">
+            <div className="flex aspect-[16/10] w-full items-center justify-center font-mono text-xs text-[var(--fg-muted)]">
               No preview image
             </div>
           )}
@@ -49,16 +52,14 @@ export function ItemCard({ item }: { item: LibraryItem }) {
       )}
 
       <div className="flex flex-1 flex-col p-5">
-        {/* Top badges */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* Top metadata row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
+          <div className="flex flex-wrap items-center gap-2">
             {item.category_name && (
-              <span className="rounded-full border border-[var(--border)] bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--accent)]">
-                {item.category_name}
-              </span>
+              <span className="font-medium text-[var(--accent)]">{item.category_name}</span>
             )}
             {item.tab === 'ideas' && item.status && (
-              <span className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--fg)]">
+              <span className="rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg)]">
                 {IDEA_STATUS_LABELS[item.status]}
               </span>
             )}
@@ -72,8 +73,8 @@ export function ItemCard({ item }: { item: LibraryItem }) {
         </div>
 
         {/* Title & description */}
-        <Link href={`/item/${item.slug}`} className="mt-3 block">
-          <h3 className="line-clamp-1 text-base font-semibold tracking-tight text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+        <Link href={`/item/${item.slug}`} className="mt-2.5 block">
+          <h3 className="line-clamp-1 font-serif text-[22px] leading-snug text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
             {item.title}
           </h3>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--fg-muted)]">
@@ -81,11 +82,11 @@ export function ItemCard({ item }: { item: LibraryItem }) {
           </p>
         </Link>
 
-        {/* Monospace preview block for Prompts / Skills / Ideas */}
+        {/* Monospace excerpt strictly for actual Prompt / Skill / Idea content */}
         {item.tab !== 'designs' && (
           <Link
             href={`/item/${item.slug}`}
-            className="mt-3.5 block flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-3 font-mono text-[11.5px] leading-relaxed text-[var(--fg-muted)] hover:border-[var(--border-strong)]"
+            className="mt-3.5 block flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3 font-mono text-[11.5px] leading-relaxed text-[var(--fg)] hover:border-[var(--border-strong)]"
           >
             {promptTokens ? (
               <span className="line-clamp-4 whitespace-pre-wrap">
@@ -110,12 +111,9 @@ export function ItemCard({ item }: { item: LibraryItem }) {
 
         {/* Tags */}
         {item.tags.length > 0 && (
-          <div className="mt-3.5 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-x-2.5 gap-y-1">
             {item.tags.slice(0, 4).map((tag) => (
-              <span
-                key={tag}
-                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--fg-muted)]"
-              >
+              <span key={tag} className="font-mono text-[11px] text-[var(--fg-muted)]">
                 #{tag}
               </span>
             ))}
@@ -123,7 +121,7 @@ export function ItemCard({ item }: { item: LibraryItem }) {
         )}
       </div>
 
-      {/* Footer actions + attribution */}
+      {/* Ruled footer bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--bg-subtle)] px-5 py-3">
         <div className="flex min-w-0 items-center gap-2 text-xs text-[var(--fg-muted)]">
           {safeSourceUrl ? (
@@ -141,10 +139,7 @@ export function ItemCard({ item }: { item: LibraryItem }) {
           ) : item.source_author ? (
             <span className="truncate font-mono">@{item.source_author}</span>
           ) : (
-            <span className="inline-flex items-center gap-1 font-mono">
-              <Sparkles className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
-              <span>Open Library</span>
-            </span>
+            <span className="font-mono">Open Library</span>
           )}
         </div>
 
@@ -154,7 +149,7 @@ export function ItemCard({ item }: { item: LibraryItem }) {
               type="button"
               onClick={() => triggerMarkdownDownload(item.slug, item.content)}
               aria-label={`Download ${item.title} markdown`}
-              className="tactile inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+              className="tactile inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>.md</span>
@@ -166,7 +161,7 @@ export function ItemCard({ item }: { item: LibraryItem }) {
               href={safeLiveUrl}
               target="_blank"
               rel="noreferrer"
-              className="tactile inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+              className="tactile inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)]"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Live</span>

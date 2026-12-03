@@ -1,5 +1,9 @@
-import { createServerSupabase } from '@/lib/supabase/server';
+import { unstable_cache } from 'next/cache';
+import { createPublicSupabase } from '@/lib/supabase/server';
 import type { Category, CategoryWithCount, LibraryItem, LibraryStats, SortKey, TabKey } from '@/lib/types';
+
+export const LIBRARY_CACHE_TAG = 'library';
+const CACHE_REVALIDATE_SECONDS = 300;
 
 export interface ItemQueryParams {
   tab: TabKey;
@@ -64,63 +68,71 @@ function mapItemRow(row: RawItemRow): LibraryItem {
   };
 }
 
-export async function getLibraryStats(): Promise<LibraryStats> {
-  const empty: LibraryStats = {
-    totalItems: 0,
-    totalCategories: 0,
-    countsByTab: { prompts: 0, skills: 0, designs: 0, ideas: 0 },
-  };
+export const getLibraryStats = unstable_cache(
+  async (): Promise<LibraryStats> => {
+    const empty: LibraryStats = {
+      totalItems: 0,
+      totalCategories: 0,
+      countsByTab: { prompts: 0, skills: 0, designs: 0, ideas: 0 },
+    };
 
-  const supabase = await createServerSupabase();
-  if (!supabase) return empty;
+    const supabase = createPublicSupabase();
+    if (!supabase) return empty;
 
-  const [{ data: items }, { count: catCount }] = await Promise.all([
-    supabase.from('items').select('tab'),
-    supabase.from('categories').select('id', { count: 'exact', head: true }),
-  ]);
+    const [{ data: items }, { count: catCount }] = await Promise.all([
+      supabase.from('items').select('tab'),
+      supabase.from('categories').select('id', { count: 'exact', head: true }),
+    ]);
 
-  const countsByTab: Record<TabKey, number> = { prompts: 0, skills: 0, designs: 0, ideas: 0 };
-  for (const row of items ?? []) {
-    const tab = row.tab as TabKey;
-    if (tab in countsByTab) countsByTab[tab] += 1;
-  }
-
-  return {
-    totalItems: (items ?? []).length,
-    totalCategories: catCount ?? 0,
-    countsByTab,
-  };
-}
-
-export async function getCategoriesByTab(tab: TabKey): Promise<CategoryWithCount[]> {
-  const supabase = await createServerSupabase();
-  if (!supabase) return [];
-
-  const [{ data: categories }, { data: itemRefs }] = await Promise.all([
-    supabase
-      .from('categories')
-      .select('*')
-      .eq('tab', tab)
-      .order('sort_order', { ascending: true })
-      .order('name', { ascending: true }),
-    supabase.from('items').select('category_id').eq('tab', tab),
-  ]);
-
-  const countMap = new Map<string, number>();
-  for (const row of itemRefs ?? []) {
-    if (row.category_id) {
-      countMap.set(row.category_id, (countMap.get(row.category_id) ?? 0) + 1);
+    const countsByTab: Record<TabKey, number> = { prompts: 0, skills: 0, designs: 0, ideas: 0 };
+    for (const row of items ?? []) {
+      const tab = row.tab as TabKey;
+      if (tab in countsByTab) countsByTab[tab] += 1;
     }
-  }
 
-  return ((categories ?? []) as Category[]).map((c) => ({
-    ...c,
-    item_count: countMap.get(c.id) ?? 0,
-  }));
-}
+    return {
+      totalItems: (items ?? []).length,
+      totalCategories: catCount ?? 0,
+      countsByTab,
+    };
+  },
+  ['open-library-stats'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
+
+export const getCategoriesByTab = unstable_cache(
+  async (tab: TabKey): Promise<CategoryWithCount[]> => {
+    const supabase = createPublicSupabase();
+    if (!supabase) return [];
+
+    const [{ data: categories }, { data: itemRefs }] = await Promise.all([
+      supabase
+        .from('categories')
+        .select('*')
+        .eq('tab', tab)
+        .order('sort_order', { ascending: true })
+        .order('name', { ascending: true }),
+      supabase.from('items').select('category_id').eq('tab', tab),
+    ]);
+
+    const countMap = new Map<string, number>();
+    for (const row of itemRefs ?? []) {
+      if (row.category_id) {
+        countMap.set(row.category_id, (countMap.get(row.category_id) ?? 0) + 1);
+      }
+    }
+
+    return ((categories ?? []) as Category[]).map((c) => ({
+      ...c,
+      item_count: countMap.get(c.id) ?? 0,
+    }));
+  },
+  ['open-library-categories-by-tab'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
 
 export async function getAllCategories(): Promise<Category[]> {
-  const supabase = await createServerSupabase();
+  const supabase = createPublicSupabase();
   if (!supabase) return [];
   const { data } = await supabase
     .from('categories')
@@ -131,74 +143,98 @@ export async function getAllCategories(): Promise<Category[]> {
   return (data ?? []) as Category[];
 }
 
+const getItemsByTabCached = unstable_cache(
+  async (
+    tab: TabKey,
+    categorySlug: string | undefined,
+    tag: string | undefined,
+    search: string | undefined,
+    sort: SortKey,
+    page: number,
+    pageSize: number
+  ): Promise<{ items: LibraryItem[]; total: number; allTags: string[] }> => {
+    const supabase = createPublicSupabase();
+    if (!supabase) return { items: [], total: 0, allTags: [] };
+
+    let categoryId: string | undefined;
+    if (categorySlug) {
+      const { data: cat } = await supabase
+        .from('categories')
+        .select('id')
+        .eq('tab', tab)
+        .eq('slug', categorySlug)
+        .maybeSingle();
+      if (!cat) {
+        return { items: [], total: 0, allTags: [] };
+      }
+      categoryId = cat.id;
+    }
+
+    let query = supabase
+      .from('items')
+      .select('*, categories(name, slug)', { count: 'exact' })
+      .eq('tab', tab);
+
+    if (categoryId) query = query.eq('category_id', categoryId);
+    if (tag) query = query.contains('tags', [tag]);
+    if (search) {
+      const escaped = search.replace(/[%_,()]/g, '');
+      query = query.or(
+        `title.ilike.%${escaped}%,description.ilike.%${escaped}%,content.ilike.%${escaped}%`
+      );
+    }
+
+    if (sort === 'most_copied') {
+      query = query.order('copy_count', { ascending: false }).order('created_at', { ascending: false });
+    } else if (sort === 'az') {
+      query = query.order('title', { ascending: true });
+    } else {
+      query = query.order('created_at', { ascending: false });
+    }
+
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    query = query.range(from, to);
+
+    const [{ data, count }, { data: tagRows }] = await Promise.all([
+      query,
+      supabase.from('items').select('tags').eq('tab', tab),
+    ]);
+
+    const tagSet = new Set<string>();
+    for (const row of tagRows ?? []) {
+      for (const t of (row.tags as string[]) ?? []) {
+        if (t) tagSet.add(t);
+      }
+    }
+
+    return {
+      items: ((data ?? []) as RawItemRow[]).map(mapItemRow),
+      total: count ?? 0,
+      allTags: Array.from(tagSet).sort((a, b) => a.localeCompare(b)),
+    };
+  },
+  ['open-library-items-by-tab'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
+
 export async function getItemsByTab(
   params: ItemQueryParams
 ): Promise<{ items: LibraryItem[]; total: number; allTags: string[] }> {
   const q = normalizeItemQuery(params);
-  const supabase = await createServerSupabase();
-  if (!supabase) return { items: [], total: 0, allTags: [] };
-
-  let categoryId: string | undefined;
-  if (q.categorySlug) {
-    const { data: cat } = await supabase
-      .from('categories')
-      .select('id')
-      .eq('tab', q.tab)
-      .eq('slug', q.categorySlug)
-      .maybeSingle();
-    if (!cat) {
-      return { items: [], total: 0, allTags: [] };
-    }
-    categoryId = cat.id;
-  }
-
-  let query = supabase
-    .from('items')
-    .select('*, categories(name, slug)', { count: 'exact' })
-    .eq('tab', q.tab);
-
-  if (categoryId) query = query.eq('category_id', categoryId);
-  if (q.tag) query = query.contains('tags', [q.tag]);
-  if (q.search) {
-    const escaped = q.search.replace(/[%_,]/g, '');
-    query = query.or(
-      `title.ilike.%${escaped}%,description.ilike.%${escaped}%,content.ilike.%${escaped}%`
-    );
-  }
-
-  if (q.sort === 'most_copied') {
-    query = query.order('copy_count', { ascending: false }).order('created_at', { ascending: false });
-  } else if (q.sort === 'az') {
-    query = query.order('title', { ascending: true });
-  } else {
-    query = query.order('created_at', { ascending: false });
-  }
-
-  const from = (q.page - 1) * q.pageSize;
-  const to = from + q.pageSize - 1;
-  query = query.range(from, to);
-
-  const [{ data, count }, { data: tagRows }] = await Promise.all([
-    query,
-    supabase.from('items').select('tags').eq('tab', q.tab),
-  ]);
-
-  const tagSet = new Set<string>();
-  for (const row of tagRows ?? []) {
-    for (const t of (row.tags as string[]) ?? []) {
-      if (t) tagSet.add(t);
-    }
-  }
-
-  return {
-    items: ((data ?? []) as RawItemRow[]).map(mapItemRow),
-    total: count ?? 0,
-    allTags: Array.from(tagSet).sort((a, b) => a.localeCompare(b)),
-  };
+  return getItemsByTabCached(
+    q.tab,
+    q.categorySlug,
+    q.tag,
+    q.search,
+    q.sort,
+    q.page,
+    q.pageSize
+  );
 }
 
 export async function getAllItemsForAdmin(): Promise<LibraryItem[]> {
-  const supabase = await createServerSupabase();
+  const supabase = createPublicSupabase();
   if (!supabase) return [];
   const { data } = await supabase
     .from('items')
@@ -208,48 +244,56 @@ export async function getAllItemsForAdmin(): Promise<LibraryItem[]> {
   return ((data ?? []) as RawItemRow[]).map(mapItemRow);
 }
 
-export async function getItemBySlug(slug: string): Promise<LibraryItem | null> {
-  const supabase = await createServerSupabase();
-  if (!supabase) return null;
+export const getItemBySlug = unstable_cache(
+  async (slug: string): Promise<LibraryItem | null> => {
+    const supabase = createPublicSupabase();
+    if (!supabase) return null;
 
-  const { data } = await supabase
-    .from('items')
-    .select('*, categories(name, slug)')
-    .eq('slug', slug)
-    .maybeSingle();
+    const { data } = await supabase
+      .from('items')
+      .select('*, categories(name, slug)')
+      .eq('slug', slug)
+      .maybeSingle();
 
-  return data ? mapItemRow(data as RawItemRow) : null;
-}
+    return data ? mapItemRow(data as RawItemRow) : null;
+  },
+  ['open-library-item-by-slug'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
 
-export async function getFeaturedItems(limit = 6): Promise<LibraryItem[]> {
-  const supabase = await createServerSupabase();
-  if (!supabase) return [];
+export const getFeaturedItems = unstable_cache(
+  async (limit = 6): Promise<LibraryItem[]> => {
+    const supabase = createPublicSupabase();
+    if (!supabase) return [];
 
-  const { data: featured } = await supabase
-    .from('items')
-    .select('*, categories(name, slug)')
-    .eq('is_featured', true)
-    .order('created_at', { ascending: false })
-    .limit(limit);
+    const { data: featured } = await supabase
+      .from('items')
+      .select('*, categories(name, slug)')
+      .eq('is_featured', true)
+      .order('created_at', { ascending: false })
+      .limit(limit);
 
-  if (featured && featured.length > 0) {
-    return (featured as RawItemRow[]).map(mapItemRow);
-  }
+    if (featured && featured.length > 0) {
+      return (featured as RawItemRow[]).map(mapItemRow);
+    }
 
-  const { data: recent } = await supabase
-    .from('items')
-    .select('*, categories(name, slug)')
-    .order('created_at', { ascending: false })
-    .limit(limit);
+    const { data: recent } = await supabase
+      .from('items')
+      .select('*, categories(name, slug)')
+      .order('created_at', { ascending: false })
+      .limit(limit);
 
-  return ((recent ?? []) as RawItemRow[]).map(mapItemRow);
-}
+    return ((recent ?? []) as RawItemRow[]).map(mapItemRow);
+  },
+  ['open-library-featured-items'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
 
 export async function searchItems(queryText: string, limit = 12): Promise<LibraryItem[]> {
-  const cleaned = queryText.trim().replace(/[%_,]/g, '');
+  const cleaned = queryText.trim().replace(/[%_,()]/g, '');
   if (!cleaned) return [];
 
-  const supabase = await createServerSupabase();
+  const supabase = createPublicSupabase();
   if (!supabase) return [];
 
   const { data } = await supabase

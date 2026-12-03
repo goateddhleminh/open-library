@@ -40,6 +40,7 @@ export function Navbar() {
               <Link
                 key={tab.key}
                 href={tab.href}
+                prefetch={true}
                 className={`tactile relative flex h-11 items-center rounded-t-lg border-x border-t px-4 text-sm font-medium transition-colors ${
                   active
                     ? '-mb-px border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--accent)]'

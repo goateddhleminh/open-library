@@ -1,9 +1,10 @@
 'use server';
 
 import { cookies } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { requireOwnerSession } from '@/lib/auth';
 import { ADMIN_COOKIE_NAME } from '@/lib/pin-auth';
+import { LIBRARY_CACHE_TAG } from '@/lib/queries';
 import { createAdminSupabase } from '@/lib/supabase/server';
 import { isTabKey } from '@/lib/constants';
 import { filterValidCategoryId, sanitizeHttpUrl } from '@/lib/sanitize';
@@ -11,6 +12,7 @@ import { dedupeSlug, slugify } from '@/lib/slug';
 import type { ItemInput, TabKey } from '@/lib/types';
 
 function revalidateLibraryPaths() {
+  revalidateTag(LIBRARY_CACHE_TAG);
   revalidatePath('/');
   revalidatePath('/prompts');
   revalidatePath('/skills');

@@ -74,7 +74,7 @@ export function CatalogShell({
       {/* Clean Editorial Section Header — zero eyebrow, zero glow blob */}
       <div className="flex flex-col gap-3 border-b border-[var(--border-strong)] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-4xl tracking-tight text-[var(--fg)] sm:text-5xl">
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--fg)] sm:text-4xl">
             {meta.label}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--fg-muted)]">

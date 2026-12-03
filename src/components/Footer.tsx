@@ -7,7 +7,7 @@ export function Footer() {
     <footer className="mt-24 border-t border-[var(--border)] bg-[var(--bg)]">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
         <div className="space-y-2">
-          <p className="font-serif text-xl text-[var(--fg)]">Open Library</p>
+          <p className="text-base font-semibold tracking-[-0.02em] text-[var(--fg)]">Open Library</p>
           <p className="max-w-md text-xs leading-relaxed text-[var(--fg-muted)]">
             An open personal shelf of AI prompts, backed-up GitHub skills, UI design recipes, and project ideas. Every third-party skill stays credited to its original author.
           </p>

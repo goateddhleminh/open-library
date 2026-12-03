@@ -6,7 +6,7 @@ export function FeaturedStrip({ items }: { items: LibraryItem[] }) {
   return (
     <section className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8">
       <div className="mb-6 flex items-end justify-between gap-4 border-b border-[var(--border)] pb-3">
-        <h2 className="font-serif text-3xl tracking-tight text-[var(--fg)]">
+        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[var(--fg)]">
           Recently shelved
         </h2>
         <Link
@@ -50,7 +50,7 @@ export function FeaturedStrip({ items }: { items: LibraryItem[] }) {
                   <span className="font-medium capitalize text-[var(--accent)]">{item.tab}</span>
                   {item.category_name && <span className="truncate">{item.category_name}</span>}
                 </div>
-                <h3 className="mt-2.5 line-clamp-1 font-serif text-xl text-[var(--fg)] group-hover:text-[var(--accent)]">
+                <h3 className="mt-2.5 line-clamp-1 text-base font-semibold tracking-[-0.02em] text-[var(--fg)] group-hover:text-[var(--accent)]">
                   {item.title}
                 </h3>
                 <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--fg-muted)]">

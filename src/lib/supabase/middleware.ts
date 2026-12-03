@@ -1,46 +1,19 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isOwnerEmail } from '@/lib/auth';
+import { ADMIN_COOKIE_NAME, verifyPinSessionToken } from '@/lib/pin-auth';
 
 export async function updateSessionAndGuardAdmin(request: NextRequest) {
-  let response = NextResponse.next({ request });
-
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) {
-    return response;
-  }
-
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet: Array<{ name: string; value: string; options: CookieOptions }>) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
-        });
-      },
-    },
-  });
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const pathname = request.nextUrl.pathname;
-  const isAdminRoute = pathname.startsWith('/admin') && pathname !== '/admin/login';
+  const isAdminPage = pathname.startsWith('/admin') && pathname !== '/admin/login';
 
-  if (isAdminRoute && !isOwnerEmail(user?.email, process.env.OWNER_EMAIL)) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = '/admin/login';
-    if (user?.email) {
-      loginUrl.searchParams.set('error', 'not_owner');
+  if (isAdminPage) {
+    const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+    const valid = await verifyPinSessionToken(token);
+    if (!valid) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = '/admin/login';
+      return NextResponse.redirect(loginUrl);
     }
-    return NextResponse.redirect(loginUrl);
   }
 
-  return response;
+  return NextResponse.next({ request });
 }

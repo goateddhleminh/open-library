@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { DownloadCloud, ImagePlus, Loader2, X } from 'lucide-react';
 import { COMMON_TOOLS, TABS } from '@/lib/constants';
 import { compressImageToWebP, validateImageFile } from '@/lib/image-compress';
-import { createBrowserSupabase } from '@/lib/supabase/client';
 import { upsertItemAction } from '@/app/admin/actions';
 import type { Category, IdeaStatus, LibraryItem, TabKey } from '@/lib/types';
 
@@ -85,18 +84,15 @@ export function ItemFormModal({
     setError(null);
     try {
       const webpBlob = await compressImageToWebP(file, 1600, 0.82);
-      const supabase = createBrowserSupabase();
-      const filePath = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
-      const { error: uploadErr } = await supabase.storage
-        .from('design-previews')
-        .upload(filePath, webpBlob, { contentType: 'image/webp', upsert: false });
-
-      if (uploadErr) {
-        setError(uploadErr.message);
+      const formData = new FormData();
+      formData.append('file', new File([webpBlob], 'preview.webp', { type: 'image/webp' }));
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: formData });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        setError(data.error ?? 'Failed to upload compressed image.');
         return;
       }
-      const { data } = supabase.storage.from('design-previews').getPublicUrl(filePath);
-      setPreviewImageUrl(data.publicUrl);
+      setPreviewImageUrl(data.url);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to compress/upload image.');
     } finally {

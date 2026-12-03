@@ -1,4 +1,5 @@
-import { createServerSupabase } from '@/lib/supabase/server';
+import { cookies } from 'next/headers';
+import { ADMIN_COOKIE_NAME, verifyPinSessionToken } from '@/lib/pin-auth';
 
 export function isOwnerEmail(email: string | null | undefined, ownerEnv?: string): boolean {
   const configured = (ownerEnv ?? process.env.OWNER_EMAIL ?? '').trim().toLowerCase();
@@ -14,23 +15,16 @@ export type OwnerAuthResult =
   | { ok: false; status: 401 | 403 | 503; error: string };
 
 export async function requireOwnerSession(): Promise<OwnerAuthResult> {
-  const supabase = await createServerSupabase();
-  if (!supabase) {
-    return { ok: false, status: 503, error: 'Supabase is not configured.' };
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
+  const valid = await verifyPinSessionToken(token);
+
+  if (!valid) {
+    return { ok: false, status: 401, error: 'Owner PIN session required.' };
   }
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
-    return { ok: false, status: 401, error: 'Authentication required.' };
-  }
-
-  if (!isOwnerEmail(user.email, process.env.OWNER_EMAIL)) {
-    return { ok: false, status: 403, error: 'Forbidden: owner account required.' };
-  }
-
-  return { ok: true, email: user.email! };
+  return {
+    ok: true,
+    email: process.env.OWNER_EMAIL?.trim() || 'Owner',
+  };
 }

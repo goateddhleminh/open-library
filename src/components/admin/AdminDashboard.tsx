@@ -69,7 +69,7 @@ export function AdminDashboard({
       {/* Header */}
       <div className="flex flex-col gap-4 border-b border-[var(--border-strong)] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-4xl tracking-tight text-[var(--fg)]">
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--fg)]">
             Owner Admin
           </h1>
           <p className="mt-1 font-mono text-xs text-[var(--fg-muted)]">

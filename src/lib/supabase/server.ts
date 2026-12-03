@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 
@@ -24,8 +25,30 @@ export async function createServerSupabase() {
             cookieStore.set(name, value, options);
           });
         } catch {
-          // Server Component render cannot mutate cookies directly; middleware handles refresh.
+          // Server Component render cannot mutate cookies directly.
         }
+      },
+    },
+  });
+}
+
+/**
+ * Server-only Supabase client with the owner admin header for RLS-protected writes.
+ * Only call AFTER requireOwnerSession() has succeeded.
+ */
+export function createAdminSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const adminSecret = process.env.ADMIN_API_SECRET;
+  if (!url || !key || !adminSecret) {
+    return null;
+  }
+
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      headers: {
+        'x-open-library-admin': adminSecret,
       },
     },
   });

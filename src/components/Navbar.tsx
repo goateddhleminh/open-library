@@ -24,7 +24,7 @@ export function Navbar() {
           href="/"
           className="tactile flex h-16 items-center gap-2.5 text-[var(--fg)]"
         >
-          <span className="font-serif text-2xl leading-none tracking-tight">
+          <span className="text-[17px] font-semibold leading-none tracking-[-0.025em]">
             Open Library
           </span>
         </Link>

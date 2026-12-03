@@ -74,7 +74,7 @@ export function ItemCard({ item }: { item: LibraryItem }) {
 
         {/* Title & description */}
         <Link href={`/item/${item.slug}`} className="mt-2.5 block">
-          <h3 className="line-clamp-1 font-serif text-[22px] leading-snug text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+          <h3 className="line-clamp-1 text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
             {item.title}
           </h3>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--fg-muted)]">

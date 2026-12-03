@@ -86,7 +86,7 @@ export function HeroKinetic({ stats }: { stats: LibraryStats }) {
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
         {/* Editorial Left Column — zero eyebrow, zero hero-metric clichés */}
         <div className="space-y-6 lg:col-span-6 lg:pt-4">
-          <h1 className="font-serif text-5xl leading-[1.03] tracking-[-0.02em] text-[var(--fg)] sm:text-6xl">
+          <h1 className="text-4xl font-semibold leading-[1.06] tracking-[-0.035em] text-[var(--fg)] sm:text-5xl">
             An open shelf for prompts, skills, and craft.
           </h1>
 

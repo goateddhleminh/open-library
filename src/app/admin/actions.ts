@@ -1,8 +1,10 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { requireOwnerSession } from '@/lib/auth';
-import { createServerSupabase } from '@/lib/supabase/server';
+import { ADMIN_COOKIE_NAME } from '@/lib/pin-auth';
+import { createAdminSupabase } from '@/lib/supabase/server';
 import { isTabKey } from '@/lib/constants';
 import { filterValidCategoryId, sanitizeHttpUrl } from '@/lib/sanitize';
 import { dedupeSlug, slugify } from '@/lib/slug';
@@ -21,8 +23,8 @@ export async function upsertItemAction(input: ItemInput) {
   const auth = await requireOwnerSession();
   if (!auth.ok) return { ok: false, error: auth.error };
 
-  const supabase = await createServerSupabase();
-  if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
+  const supabase = createAdminSupabase();
+  if (!supabase) return { ok: false, error: 'Supabase admin client is not configured.' };
 
   const title = input.title.trim();
   const content = input.content.trim();
@@ -73,8 +75,8 @@ export async function deleteItemAction(id: string) {
   const auth = await requireOwnerSession();
   if (!auth.ok) return { ok: false, error: auth.error };
 
-  const supabase = await createServerSupabase();
-  if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
+  const supabase = createAdminSupabase();
+  if (!supabase) return { ok: false, error: 'Supabase admin client is not configured.' };
 
   const { error } = await supabase.from('items').delete().eq('id', id);
   if (error) return { ok: false, error: error.message };
@@ -87,8 +89,8 @@ export async function bulkUpsertItemsAction(items: ItemInput[]) {
   const auth = await requireOwnerSession();
   if (!auth.ok) return { ok: false, error: auth.error, count: 0 };
 
-  const supabase = await createServerSupabase();
-  if (!supabase) return { ok: false, error: 'Supabase is not configured.', count: 0 };
+  const supabase = createAdminSupabase();
+  if (!supabase) return { ok: false, error: 'Supabase admin client is not configured.', count: 0 };
 
   if (!Array.isArray(items) || items.length === 0) {
     return { ok: false, error: 'No items to import.', count: 0 };
@@ -132,8 +134,8 @@ export async function upsertCategoryAction(input: {
   const auth = await requireOwnerSession();
   if (!auth.ok) return { ok: false, error: auth.error };
 
-  const supabase = await createServerSupabase();
-  if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
+  const supabase = createAdminSupabase();
+  if (!supabase) return { ok: false, error: 'Supabase admin client is not configured.' };
 
   const name = input.name.trim();
   if (!name || !isTabKey(input.tab)) {
@@ -162,8 +164,8 @@ export async function deleteCategoryAction(id: string) {
   const auth = await requireOwnerSession();
   if (!auth.ok) return { ok: false, error: auth.error };
 
-  const supabase = await createServerSupabase();
-  if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
+  const supabase = createAdminSupabase();
+  if (!supabase) return { ok: false, error: 'Supabase admin client is not configured.' };
 
   const { error } = await supabase.from('categories').delete().eq('id', id);
   if (error) return { ok: false, error: error.message };
@@ -173,9 +175,13 @@ export async function deleteCategoryAction(id: string) {
 }
 
 export async function signOutAdminAction() {
-  const supabase = await createServerSupabase();
-  if (supabase) {
-    await supabase.auth.signOut();
-  }
+  const cookieStore = await cookies();
+  cookieStore.set(ADMIN_COOKIE_NAME, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+  });
   revalidatePath('/admin');
 }

@@ -32,6 +32,7 @@ export interface LibraryItem {
   tools: string[];
   source_url: string | null;
   source_author: string | null;
+  license: string | null;
   preview_image_url: string | null;
   live_url: string | null;
   status: IdeaStatus | null;
@@ -53,6 +54,7 @@ export interface ItemInput {
   tools: string[];
   source_url?: string | null;
   source_author?: string | null;
+  license?: string | null;
   preview_image_url?: string | null;
   live_url?: string | null;
   status?: IdeaStatus | null;

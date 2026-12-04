@@ -9,6 +9,7 @@ export interface ItemQueryParams {
   tab: TabKey;
   categorySlug?: string;
   tag?: string;
+  tool?: string;
   search?: string;
   sort?: SortKey;
   page?: number;
@@ -19,6 +20,7 @@ export interface NormalizedItemQuery {
   tab: TabKey;
   categorySlug: string | undefined;
   tag: string | undefined;
+  tool: string | undefined;
   search: string | undefined;
   sort: SortKey;
   page: number;
@@ -46,6 +48,7 @@ export function normalizeItemQuery(params: ItemQueryParams): NormalizedItemQuery
     tab: params.tab,
     categorySlug: clean(params.categorySlug),
     tag: clean(params.tag),
+    tool: clean(params.tool),
     search: clean(params.search),
     sort: validSort,
     page,
@@ -63,6 +66,7 @@ function mapItemRow(row: RawItemRow): LibraryItem {
     ...rest,
     tags: Array.isArray(rest.tags) ? rest.tags : [],
     tools: Array.isArray(rest.tools) ? rest.tools : [],
+    license: rest.license ?? null,
     category_name: categories?.name ?? rest.category_name ?? null,
     category_slug: categories?.slug ?? rest.category_slug ?? null,
   };
@@ -97,6 +101,39 @@ export const getLibraryStats = unstable_cache(
     };
   },
   ['open-library-stats'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
+
+export const getHeroSpotlightItem = unstable_cache(
+  async (): Promise<LibraryItem | null> => {
+    const supabase = createPublicSupabase();
+    if (!supabase) return null;
+
+    // Prefer the most copied (then newest) prompt; fall back to any entry if prompts is empty.
+    const { data: topPrompt } = await supabase
+      .from('items')
+      .select('*, categories(name, slug)')
+      .eq('tab', 'prompts')
+      .order('copy_count', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (topPrompt) {
+      return mapItemRow(topPrompt as RawItemRow);
+    }
+
+    const { data: anyTop } = await supabase
+      .from('items')
+      .select('*, categories(name, slug)')
+      .order('copy_count', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    return anyTop ? mapItemRow(anyTop as RawItemRow) : null;
+  },
+  ['open-library-hero-spotlight'],
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
 );
 
@@ -148,13 +185,14 @@ const getItemsByTabCached = unstable_cache(
     tab: TabKey,
     categorySlug: string | undefined,
     tag: string | undefined,
+    tool: string | undefined,
     search: string | undefined,
     sort: SortKey,
     page: number,
     pageSize: number
-  ): Promise<{ items: LibraryItem[]; total: number; allTags: string[] }> => {
+  ): Promise<{ items: LibraryItem[]; total: number; allTags: string[]; allTools: string[] }> => {
     const supabase = createPublicSupabase();
-    if (!supabase) return { items: [], total: 0, allTags: [] };
+    if (!supabase) return { items: [], total: 0, allTags: [], allTools: [] };
 
     let categoryId: string | undefined;
     if (categorySlug) {
@@ -165,7 +203,7 @@ const getItemsByTabCached = unstable_cache(
         .eq('slug', categorySlug)
         .maybeSingle();
       if (!cat) {
-        return { items: [], total: 0, allTags: [] };
+        return { items: [], total: 0, allTags: [], allTools: [] };
       }
       categoryId = cat.id;
     }
@@ -177,6 +215,7 @@ const getItemsByTabCached = unstable_cache(
 
     if (categoryId) query = query.eq('category_id', categoryId);
     if (tag) query = query.contains('tags', [tag]);
+    if (tool) query = query.contains('tools', [tool]);
     if (search) {
       const escaped = search.replace(/[%_,()]/g, '');
       query = query.or(
@@ -196,15 +235,19 @@ const getItemsByTabCached = unstable_cache(
     const to = from + pageSize - 1;
     query = query.range(from, to);
 
-    const [{ data, count }, { data: tagRows }] = await Promise.all([
+    const [{ data, count }, { data: facetRows }] = await Promise.all([
       query,
-      supabase.from('items').select('tags').eq('tab', tab),
+      supabase.from('items').select('tags, tools').eq('tab', tab),
     ]);
 
     const tagSet = new Set<string>();
-    for (const row of tagRows ?? []) {
+    const toolSet = new Set<string>();
+    for (const row of facetRows ?? []) {
       for (const t of (row.tags as string[]) ?? []) {
         if (t) tagSet.add(t);
+      }
+      for (const tl of (row.tools as string[]) ?? []) {
+        if (tl) toolSet.add(tl);
       }
     }
 
@@ -212,20 +255,22 @@ const getItemsByTabCached = unstable_cache(
       items: ((data ?? []) as RawItemRow[]).map(mapItemRow),
       total: count ?? 0,
       allTags: Array.from(tagSet).sort((a, b) => a.localeCompare(b)),
+      allTools: Array.from(toolSet).sort((a, b) => a.localeCompare(b)),
     };
   },
-  ['open-library-items-by-tab'],
+  ['open-library-items-by-tab-v2'],
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
 );
 
 export async function getItemsByTab(
   params: ItemQueryParams
-): Promise<{ items: LibraryItem[]; total: number; allTags: string[] }> {
+): Promise<{ items: LibraryItem[]; total: number; allTags: string[]; allTools: string[] }> {
   const q = normalizeItemQuery(params);
   return getItemsByTabCached(
     q.tab,
     q.categorySlug,
     q.tag,
+    q.tool,
     q.search,
     q.sort,
     q.page,
@@ -261,6 +306,69 @@ export const getItemBySlug = unstable_cache(
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
 );
 
+export const getItemByTabAndSlug = unstable_cache(
+  async (tab: TabKey, slug: string): Promise<LibraryItem | null> => {
+    const supabase = createPublicSupabase();
+    if (!supabase) return null;
+
+    const { data } = await supabase
+      .from('items')
+      .select('*, categories(name, slug)')
+      .eq('tab', tab)
+      .eq('slug', slug)
+      .maybeSingle();
+
+    return data ? mapItemRow(data as RawItemRow) : null;
+  },
+  ['open-library-item-by-tab-slug'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
+
+export const getRelatedItems = unstable_cache(
+  async (tab: TabKey, excludeId: string, categoryId: string | null, limit = 3): Promise<LibraryItem[]> => {
+    const supabase = createPublicSupabase();
+    if (!supabase) return [];
+
+    let query = supabase
+      .from('items')
+      .select('*, categories(name, slug)')
+      .eq('tab', tab)
+      .neq('id', excludeId)
+      .order('copy_count', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    if (categoryId) {
+      query = query.eq('category_id', categoryId);
+    }
+
+    const { data } = await query;
+    const rows = ((data ?? []) as RawItemRow[]).map(mapItemRow);
+    if (rows.length >= limit || !categoryId) {
+      return rows;
+    }
+
+    const { data: fallback } = await supabase
+      .from('items')
+      .select('*, categories(name, slug)')
+      .eq('tab', tab)
+      .neq('id', excludeId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    const seen = new Set(rows.map((r) => r.id));
+    for (const r of ((fallback ?? []) as RawItemRow[]).map(mapItemRow)) {
+      if (!seen.has(r.id) && rows.length < limit) {
+        rows.push(r);
+        seen.add(r.id);
+      }
+    }
+    return rows;
+  },
+  ['open-library-related-items'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
+
 export const getFeaturedItems = unstable_cache(
   async (limit = 6): Promise<LibraryItem[]> => {
     const supabase = createPublicSupabase();
@@ -286,6 +394,60 @@ export const getFeaturedItems = unstable_cache(
     return ((recent ?? []) as RawItemRow[]).map(mapItemRow);
   },
   ['open-library-featured-items'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
+
+export interface SearchIndexItem {
+  id: string;
+  slug: string;
+  tab: TabKey;
+  title: string;
+  description: string;
+  content: string;
+  tags: string[];
+  tools: string[];
+  category_name: string | null;
+}
+
+export const getAllSearchIndexItems = unstable_cache(
+  async (): Promise<SearchIndexItem[]> => {
+    const supabase = createPublicSupabase();
+    if (!supabase) return [];
+
+    const { data } = await supabase
+      .from('items')
+      .select('id, slug, tab, title, description, content, tags, tools, categories(name)')
+      .order('copy_count', { ascending: false })
+      .limit(500);
+
+    return ((data ?? []) as Array<
+      Omit<SearchIndexItem, 'category_name'> & { categories?: { name: string } | null }
+    >).map(({ categories, ...row }) => ({
+      ...row,
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      tools: Array.isArray(row.tools) ? row.tools : [],
+      content: (row.content ?? '').slice(0, 600),
+      category_name: categories?.name ?? null,
+    }));
+  },
+  ['open-library-search-index'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
+);
+
+export const getAllSitemapItems = unstable_cache(
+  async (): Promise<Array<{ tab: TabKey; slug: string; updated_at: string }>> => {
+    const supabase = createPublicSupabase();
+    if (!supabase) return [];
+
+    const { data } = await supabase
+      .from('items')
+      .select('tab, slug, updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(1000);
+
+    return (data ?? []) as Array<{ tab: TabKey; slug: string; updated_at: string }>;
+  },
+  ['open-library-sitemap-items'],
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
 );
 

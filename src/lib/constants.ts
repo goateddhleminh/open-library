@@ -63,14 +63,34 @@ export const IDEA_STATUS_LABELS: Record<IdeaStatus, string> = {
   shipped: 'Shipped',
 };
 
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') ||
+  'https://open-library-goateddhleminh.vercel.app';
+
+export const SITE_NAME = 'Open Library';
+
+export const SITE_DESCRIPTION =
+  'Find ready-to-use AI prompts, agent skills, UI designs and project ideas for vibe coding, all in one place.';
+
+export const GITHUB_REPO_URL = 'https://github.com/goateddhleminh/open-library';
+
+export const SUBMIT_ISSUE_URL =
+  'https://github.com/goateddhleminh/open-library/issues/new?template=submit-entry.yml';
+
+export function getItemHref(tab: TabKey, slug: string): string {
+  return `/${tab}/${slug}`;
+}
+
 export const COMMON_TOOLS = [
   'Claude',
+  'Cursor',
   'ChatGPT',
   'Gemini',
-  'Cursor',
-  'Midjourney',
-  'v0',
+  'Antigravity',
+  'Copilot',
   'Windsurf',
+  'v0',
+  'Midjourney',
 ] as const;
 
 export const DEFAULT_SEED_CATEGORIES: Record<TabKey, Array<{ name: string; slug: string; icon: string }>> = {

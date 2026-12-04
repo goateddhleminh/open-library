@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --bg: #f7f5f0;
   --bg-elevated: #ffffff;
   --bg-subtle: #efece5;
@@ -18,6 +19,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg: #121211;
   --bg-elevated: #1a1917;
   --bg-subtle: #22211e;
@@ -40,7 +42,18 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: light dark;
+}
+
+select option {
+  background-color: var(--bg-elevated);
+  color: var(--fg);
+}
+
+select option:checked,
+select option:hover,
+select option:focus {
+  background-color: var(--accent-soft);
+  color: var(--fg);
 }
 
 body {

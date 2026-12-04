@@ -7,7 +7,7 @@ export function FeaturedStrip({ items }: { items: LibraryItem[] }) {
   return (
     <section className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8">
       <div className="mb-6 flex items-end justify-between gap-4 border-b border-[var(--border)] pb-3">
-        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[var(--fg)]">
+        <h2 className="font-serif text-3xl tracking-tight text-[var(--fg)]">
           Recently shelved
         </h2>
         <Link

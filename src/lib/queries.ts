@@ -420,15 +420,24 @@ export const getAllSearchIndexItems = unstable_cache(
       .order('copy_count', { ascending: false })
       .limit(500);
 
-    return ((data ?? []) as Array<
-      Omit<SearchIndexItem, 'category_name'> & { categories?: { name: string } | null }
-    >).map(({ categories, ...row }) => ({
-      ...row,
-      tags: Array.isArray(row.tags) ? row.tags : [],
-      tools: Array.isArray(row.tools) ? row.tools : [],
-      content: (row.content ?? '').slice(0, 600),
-      category_name: categories?.name ?? null,
-    }));
+    const rows = (data ?? []) as unknown as Array<
+      Omit<SearchIndexItem, 'category_name'> & {
+        categories?: { name: string } | Array<{ name: string }> | null;
+      }
+    >;
+
+    return rows.map(({ categories, ...row }) => {
+      const catName = Array.isArray(categories)
+        ? (categories[0]?.name ?? null)
+        : (categories?.name ?? null);
+      return {
+        ...row,
+        tags: Array.isArray(row.tags) ? row.tags : [],
+        tools: Array.isArray(row.tools) ? row.tools : [],
+        content: (row.content ?? '').slice(0, 600),
+        category_name: catName,
+      };
+    });
   },
   ['open-library-search-index'],
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }

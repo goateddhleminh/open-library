@@ -7,7 +7,7 @@ export function PillarGrid({ stats }: { stats: LibraryStats }) {
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col gap-2 border-b border-[var(--border-strong)] pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[var(--fg)] sm:text-3xl">
+        <h2 className="font-serif text-3xl tracking-tight text-[var(--fg)] sm:text-4xl">
           Four sections, shelved by how you build.
         </h2>
         <p className="max-w-sm text-sm text-[var(--fg-muted)]">
@@ -28,7 +28,7 @@ export function PillarGrid({ stats }: { stats: LibraryStats }) {
               className="group grid grid-cols-1 items-baseline gap-4 px-2 py-6 transition-colors hover:bg-[var(--bg-elevated)] sm:grid-cols-12 sm:px-4"
             >
               <div className="sm:col-span-4">
-                <h3 className="text-xl font-semibold tracking-[-0.025em] text-[var(--fg)] transition-colors group-hover:text-[var(--accent)] sm:text-2xl">
+                <h3 className="font-serif text-2xl text-[var(--fg)] transition-colors group-hover:text-[var(--accent)] sm:text-[28px]">
                   {tab.label}
                 </h3>
               </div>

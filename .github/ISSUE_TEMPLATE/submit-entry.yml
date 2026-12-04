@@ -1,0 +1,62 @@
+name: Submit an Open Library Entry
+description: Share a prompt, GitHub SKILL.md, UI design example, or AI project idea for Open Library.
+title: "[Submit]: "
+labels: ["submission"]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Title
+      description: Clear, short title for this entry.
+      placeholder: e.g., Editorial SaaS Hero Prompt
+    validations:
+      required: true
+
+  - type: dropdown
+    id: section
+    attributes:
+      label: Section & Category
+      description: Which section does this belong in? (Mention a specific sub-category in Content if helpful.)
+      options:
+        - Prompts
+        - Skills (SKILL.md)
+        - Design Examples
+        - Ideas
+    validations:
+      required: true
+
+  - type: input
+    id: tools
+    attributes:
+      label: AI Tools
+      description: Which AI tools does this work best with? (comma-separated)
+      placeholder: Claude, Cursor, ChatGPT, Gemini, Antigravity, Copilot
+    validations:
+      required: false
+
+  - type: textarea
+    id: content
+    attributes:
+      label: Content
+      description: Paste the full prompt, SKILL.md markdown, design recipe/preview URL, or project idea notes.
+      placeholder: Paste full content here...
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: Source / Credit
+      description: Original author handle and/or GitHub repository URL (especially required for third-party skills).
+      placeholder: https://github.com/author/repo (@author)
+    validations:
+      required: false
+
+  - type: input
+    id: license
+    attributes:
+      label: License
+      description: License of the prompt or skill (e.g., MIT, Apache-2.0, CC0, or Unknown).
+      placeholder: MIT
+    validations:
+      required: true

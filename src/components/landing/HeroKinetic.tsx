@@ -29,7 +29,7 @@ export function HeroKinetic({
       >
         {/* Editorial Left Column */}
         <div className={`space-y-6 ${hasSpotlight ? 'lg:col-span-6 lg:pt-4' : 'max-w-2xl'}`}>
-          <h1 className="text-4xl font-semibold leading-[1.06] tracking-[-0.035em] text-[var(--fg)] sm:text-5xl">
+          <h1 className="font-serif text-5xl leading-[1.04] tracking-[-0.02em] text-[var(--fg)] sm:text-6xl">
             An open shelf for prompts, skills, and craft.
           </h1>
 

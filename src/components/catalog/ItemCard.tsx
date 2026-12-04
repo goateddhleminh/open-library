@@ -1,8 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import { Download, ExternalLink, Github } from 'lucide-react';
-import { IDEA_STATUS_LABELS } from '@/lib/constants';
+import { AlertTriangle, Download, ExternalLink, Github, Scale } from 'lucide-react';
+import { getItemHref, IDEA_STATUS_LABELS } from '@/lib/constants';
 import { tokenizePromptPlaceholders } from '@/lib/placeholders';
 import { sanitizeHttpUrl } from '@/lib/sanitize';
 import { CopyButton } from '@/components/catalog/CopyButton';
@@ -21,30 +22,37 @@ function triggerMarkdownDownload(slug: string, content: string) {
 }
 
 export function ItemCard({ item }: { item: LibraryItem }) {
+  const entryHref = getItemHref(item.tab, item.slug);
   const snippet = item.content.slice(0, 220) + (item.content.length > 220 ? '...' : '');
   const promptTokens = item.tab === 'prompts' ? tokenizePromptPlaceholders(snippet) : null;
   const safeSourceUrl = sanitizeHttpUrl(item.source_url);
   const safeLiveUrl = sanitizeHttpUrl(item.live_url);
   const safePreviewUrl = sanitizeHttpUrl(item.preview_image_url);
+  const isSkillMissingLicense =
+    item.tab === 'skills' && (!item.license || item.license.trim().toLowerCase() === 'unknown');
 
   return (
     <article
       style={{ boxShadow: 'var(--shadow-card)' }}
       className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] transition-colors hover:border-[var(--border-strong)]"
     >
-      {/* Design preview image header */}
+      {/* Design preview thumbnail with lazy-loaded next/image */}
       {item.tab === 'designs' && (
-        <Link href={`/item/${item.slug}`} className="block overflow-hidden border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+        <Link
+          href={entryHref}
+          className="relative block aspect-[16/10] w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg-subtle)]"
+        >
           {safePreviewUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={safePreviewUrl}
               alt={item.title}
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
               loading="lazy"
-              className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
           ) : (
-            <div className="flex aspect-[16/10] w-full items-center justify-center font-mono text-xs text-[var(--fg-muted)]">
+            <div className="flex h-full w-full items-center justify-center font-mono text-xs text-[var(--fg-muted)]">
               No preview image
             </div>
           )}
@@ -65,16 +73,27 @@ export function ItemCard({ item }: { item: LibraryItem }) {
             )}
           </div>
 
-          {item.tools.length > 0 && (
-            <span className="font-mono text-[11px] text-[var(--fg-muted)]">
-              {item.tools.slice(0, 2).join(' · ')}
-            </span>
+          {item.tab === 'skills' && (
+            isSkillMissingLicense ? (
+              <span
+                title="License missing or unknown — check upstream repository"
+                className="inline-flex items-center gap-1 rounded border border-amber-600/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-amber-800 dark:text-amber-300"
+              >
+                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                <span>License unknown</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg)]">
+                <Scale className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
+                <span>{item.license}</span>
+              </span>
+            )
           )}
         </div>
 
         {/* Title & description */}
-        <Link href={`/item/${item.slug}`} className="mt-2.5 block">
-          <h3 className="line-clamp-1 text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+        <Link href={entryHref} className="mt-2.5 block">
+          <h3 className="line-clamp-1 font-serif text-[22px] leading-snug text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
             {item.title}
           </h3>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--fg-muted)]">
@@ -82,10 +101,24 @@ export function ItemCard({ item }: { item: LibraryItem }) {
           </p>
         </Link>
 
-        {/* Monospace excerpt strictly for actual Prompt / Skill / Idea content */}
+        {/* AI Tool Badges */}
+        {item.tools.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Compatible AI tools">
+            {item.tools.slice(0, 4).map((tool) => (
+              <span
+                key={tool}
+                className="rounded-md border border-[var(--border-strong)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--fg)]"
+              >
+                {tool}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Monospace excerpt for Prompt / Skill / Idea */}
         {item.tab !== 'designs' && (
           <Link
-            href={`/item/${item.slug}`}
+            href={entryHref}
             className="mt-3.5 block flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3 font-mono text-[11.5px] leading-relaxed text-[var(--fg)] hover:border-[var(--border-strong)]"
           >
             {promptTokens ? (
@@ -129,11 +162,11 @@ export function ItemCard({ item }: { item: LibraryItem }) {
               href={safeSourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-w-0 items-center gap-1.5 truncate font-mono hover:text-[var(--fg)]"
+              className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 truncate font-mono hover:text-[var(--fg)]"
             >
               <Github className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">
-                {item.source_author ? `@${item.source_author}` : 'Source'}
+                {item.source_author ? `@${item.source_author}` : 'Source repo'}
               </span>
             </a>
           ) : item.source_author ? (
@@ -149,7 +182,7 @@ export function ItemCard({ item }: { item: LibraryItem }) {
               type="button"
               onClick={() => triggerMarkdownDownload(item.slug, item.content)}
               aria-label={`Download ${item.title} markdown`}
-              className="tactile inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)]"
+              className="tactile inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>.md</span>
@@ -161,7 +194,7 @@ export function ItemCard({ item }: { item: LibraryItem }) {
               href={safeLiveUrl}
               target="_blank"
               rel="noreferrer"
-              className="tactile inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)]"
+              className="tactile inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--fg)]"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Live</span>
@@ -173,6 +206,7 @@ export function ItemCard({ item }: { item: LibraryItem }) {
             content={item.content}
             initialCount={item.copy_count}
             compact
+            label={item.tab === 'prompts' ? 'Copy full prompt' : 'Copy'}
           />
         </div>
       </div>

@@ -28,6 +28,7 @@ describe('owner authorization, PIN sessions & query normalization', () => {
       tab: 'prompts',
       categorySlug: undefined,
       tag: undefined,
+      tool: undefined,
       search: undefined,
       sort: 'newest',
       page: 1,

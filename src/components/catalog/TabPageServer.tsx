@@ -5,6 +5,7 @@ import type { SortKey, TabKey } from '@/lib/types';
 export interface TabPageSearchParams {
   category?: string;
   tag?: string;
+  tool?: string;
   q?: string;
   sort?: string;
   page?: string;
@@ -23,12 +24,13 @@ export async function TabPageServer({
   const page = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1);
   const pageSize = 24;
 
-  const [categories, { items, total, allTags }] = await Promise.all([
+  const [categories, { items, total, allTags, allTools }] = await Promise.all([
     getCategoriesByTab(tab),
     getItemsByTab({
       tab,
       categorySlug: sp.category,
       tag: sp.tag,
+      tool: sp.tool,
       search: sp.q,
       sort,
       page,
@@ -43,8 +45,10 @@ export async function TabPageServer({
       items={items}
       total={total}
       allTags={allTags}
+      allTools={allTools}
       activeCategory={sp.category}
       activeTag={sp.tag}
+      activeTool={sp.tool}
       activeSearch={sp.q}
       activeSort={sort}
       page={page}

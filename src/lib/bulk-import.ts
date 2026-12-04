@@ -113,6 +113,7 @@ export function parseMarkdownFiles(
           : typeof data.author === 'string'
             ? data.author.trim() || null
             : null,
+      license: typeof data.license === 'string' ? data.license.trim() || null : null,
       preview_image_url: sanitizeHttpUrl(data.preview_image_url),
       live_url: sanitizeHttpUrl(data.live_url),
       status:
@@ -190,6 +191,7 @@ export function parseJsonBackup(raw: string): { items: ItemInput[]; errors: stri
       tools: normalizeStringArray(row.tools),
       source_url: sanitizeHttpUrl(row.source_url),
       source_author: typeof row.source_author === 'string' ? row.source_author.trim() || null : null,
+      license: typeof row.license === 'string' ? row.license.trim() || null : null,
       preview_image_url: sanitizeHttpUrl(row.preview_image_url),
       live_url: sanitizeHttpUrl(row.live_url),
       status:

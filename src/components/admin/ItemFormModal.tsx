@@ -29,6 +29,7 @@ export function ItemFormModal({
   const [toolsText, setToolsText] = useState((editingItem?.tools ?? []).join(', '));
   const [sourceUrl, setSourceUrl] = useState(editingItem?.source_url ?? '');
   const [sourceAuthor, setSourceAuthor] = useState(editingItem?.source_author ?? '');
+  const [license, setLicense] = useState(editingItem?.license ?? '');
   const [previewImageUrl, setPreviewImageUrl] = useState(editingItem?.preview_image_url ?? '');
   const [liveUrl, setLiveUrl] = useState(editingItem?.live_url ?? '');
   const [status, setStatus] = useState<IdeaStatus>(editingItem?.status ?? 'spark');
@@ -62,6 +63,7 @@ export function ItemFormModal({
       if (data.content) setContent(data.content);
       if (data.source_url) setSourceUrl(data.source_url);
       if (data.source_author) setSourceAuthor(data.source_author);
+      if (data.license) setLicense(data.license);
       if (Array.isArray(data.tags) && data.tags.length > 0) {
         setTagsText(data.tags.join(', '));
       }
@@ -117,6 +119,7 @@ export function ItemFormModal({
       tools: toolsText.split(',').map((s) => s.trim()).filter(Boolean),
       source_url: sourceUrl || null,
       source_author: sourceAuthor || null,
+      license: license || null,
       preview_image_url: previewImageUrl || null,
       live_url: liveUrl || null,
       status: tab === 'ideas' ? status : null,
@@ -346,6 +349,19 @@ export function ItemFormModal({
               />
             </label>
           </div>
+
+          {tab === 'skills' && (
+            <label className="block space-y-1.5 text-xs font-medium text-[var(--fg-muted)]">
+              <span>License (SPDX, e.g. MIT, Apache-2.0 — leave blank if unknown)</span>
+              <input
+                type="text"
+                value={license}
+                onChange={(e) => setLicense(e.target.value)}
+                placeholder="MIT"
+                className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-sm text-[var(--fg)]"
+              />
+            </label>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {tab === 'ideas' ? (

@@ -46,6 +46,35 @@ export async function POST(request: Request) {
         { tab: 'skills', category_id: null }
       );
 
+      let repoLicense: string | null = parsed?.license ?? null;
+      if (!repoLicense) {
+        try {
+          const repoPath = new URL(resolved.repoUrl).pathname.split('/').filter(Boolean);
+          if (repoPath.length >= 2) {
+            const metaRes = await fetch(
+              `https://api.github.com/repos/${repoPath[0]}/${repoPath[1]}`,
+              {
+                headers: { 'User-Agent': 'Open-Library-Importer/1.0' },
+                cache: 'no-store',
+              }
+            );
+            if (metaRes.ok) {
+              const meta = (await metaRes.json()) as {
+                license?: { spdx_id?: string; name?: string } | null;
+              };
+              const spdx = meta.license?.spdx_id;
+              if (spdx && spdx !== 'NOASSERTION') {
+                repoLicense = spdx;
+              } else if (meta.license?.name) {
+                repoLicense = meta.license.name;
+              }
+            }
+          }
+        } catch {
+          // Non-fatal if GitHub metadata lookup fails
+        }
+      }
+
       return NextResponse.json({
         title: parsed?.title || resolved.suggestedTitle,
         description: parsed?.description || '',
@@ -53,6 +82,7 @@ export async function POST(request: Request) {
         tags: parsed?.tags ?? [],
         source_url: resolved.repoUrl,
         source_author: parsed?.source_author || resolved.author,
+        license: repoLicense,
         fetched_from: candidate,
       });
     } catch {

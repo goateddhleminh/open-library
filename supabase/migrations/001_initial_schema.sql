@@ -38,6 +38,7 @@ create table if not exists public.items (
   tools text[] not null default '{}',
   source_url text,
   source_author text,
+  license text,
   preview_image_url text,
   live_url text,
   status text check (status is null or status in ('spark', 'building', 'shipped')),

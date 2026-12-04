@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Code, Download, ExternalLink, FileText, Github } from 'lucide-react';
@@ -16,6 +17,7 @@ export function ItemDetailClient({ item }: { item: LibraryItem }) {
   const safeSourceUrl = sanitizeHttpUrl(item.source_url);
   const safeLiveUrl = sanitizeHttpUrl(item.live_url);
   const safePreviewUrl = sanitizeHttpUrl(item.preview_image_url);
+  const excerpt = item.content.slice(0, 260) + (item.content.length > 260 ? '...' : '');
 
   const handleDownload = () => {
     const blob = new Blob([item.content], { type: 'text/markdown;charset=utf-8' });
@@ -32,19 +34,34 @@ export function ItemDetailClient({ item }: { item: LibraryItem }) {
   return (
     <div className="space-y-6">
       {/* Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
         <div className="flex flex-wrap items-center gap-2">
           <CopyButton
             itemId={item.id}
             content={item.content}
             initialCount={item.copy_count}
-            label={item.tab === 'skills' ? 'Copy SKILL.md' : 'Copy Content'}
+            label={
+              item.tab === 'skills'
+                ? 'Copy SKILL.md'
+                : item.tab === 'prompts'
+                  ? 'Copy full prompt'
+                  : 'Copy content'
+            }
           />
+          {item.content.length > 260 && (
+            <CopyButton
+              itemId={item.id}
+              content={excerpt}
+              initialCount={item.copy_count}
+              label="Copy excerpt"
+              incrementCounter={false}
+            />
+          )}
           {item.tab === 'skills' && (
             <button
               type="button"
               onClick={handleDownload}
-              className="tactile inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--fg)] hover:border-[var(--accent)]"
+              className="tactile inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--fg)] hover:border-[var(--accent)]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>Download .md</span>
@@ -55,10 +72,10 @@ export function ItemDetailClient({ item }: { item: LibraryItem }) {
               href={safeSourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="tactile inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+              className="tactile inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
             >
               <Github className="h-4 w-4" aria-hidden="true" />
-              <span>{item.source_author ? `@${item.source_author}` : 'Original Source'}</span>
+              <span>{item.source_author ? `@${item.source_author}` : 'Original Repo'}</span>
             </a>
           )}
           {safeLiveUrl && (
@@ -66,20 +83,20 @@ export function ItemDetailClient({ item }: { item: LibraryItem }) {
               href={safeLiveUrl}
               target="_blank"
               rel="noreferrer"
-              className="tactile inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+              className="tactile inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
             >
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              <span>Live Preview</span>
+              <span>Live Demo</span>
             </a>
           )}
         </div>
 
         {/* Formatted / Raw toggle */}
-        <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-1">
+        <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-1">
           <button
             type="button"
             onClick={() => setViewMode('formatted')}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+            className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
               viewMode === 'formatted'
                 ? 'bg-[var(--bg-elevated)] text-[var(--fg)] shadow-sm'
                 : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
@@ -91,7 +108,7 @@ export function ItemDetailClient({ item }: { item: LibraryItem }) {
           <button
             type="button"
             onClick={() => setViewMode('raw')}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+            className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
               viewMode === 'raw'
                 ? 'bg-[var(--bg-elevated)] text-[var(--fg)] shadow-sm'
                 : 'text-[var(--fg-muted)] hover:text-[var(--fg)]'
@@ -103,20 +120,22 @@ export function ItemDetailClient({ item }: { item: LibraryItem }) {
         </div>
       </div>
 
-      {/* Preview Image if present */}
+      {/* Preview Image via next/image */}
       {safePreviewUrl && (
-        <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)]">
+          <Image
             src={safePreviewUrl}
             alt={item.title}
-            className="max-h-[540px] w-full object-contain bg-[var(--bg-subtle)]"
+            fill
+            sizes="(max-width: 1024px) 100vw, 896px"
+            priority
+            className="object-contain"
           />
         </div>
       )}
 
       {/* Content Body */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8">
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8">
         {viewMode === 'raw' ? (
           <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-sm leading-relaxed text-[var(--fg)]">
             {item.tab === 'prompts'

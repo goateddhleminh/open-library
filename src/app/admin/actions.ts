@@ -55,6 +55,7 @@ export async function upsertItemAction(input: ItemInput) {
     tools: input.tools.map((t) => t.trim()).filter(Boolean),
     source_url: sanitizeHttpUrl(input.source_url),
     source_author: input.source_author?.trim() || null,
+    license: input.license?.trim() || null,
     preview_image_url: sanitizeHttpUrl(input.preview_image_url),
     live_url: sanitizeHttpUrl(input.live_url),
     status: input.tab === 'ideas' ? input.status ?? 'spark' : null,
@@ -69,6 +70,7 @@ export async function upsertItemAction(input: ItemInput) {
   if (error) return { ok: false, error: error.message };
 
   revalidateLibraryPaths();
+  revalidatePath(`/${input.tab}/${slug}`);
   revalidatePath(`/item/${slug}`);
   return { ok: true, slug };
 }
@@ -114,6 +116,7 @@ export async function bulkUpsertItemsAction(items: ItemInput[]) {
       tools: (it.tools ?? []).map((t) => t.trim()).filter(Boolean),
       source_url: sanitizeHttpUrl(it.source_url),
       source_author: it.source_author?.trim() || null,
+      license: it.license?.trim() || null,
       preview_image_url: sanitizeHttpUrl(it.preview_image_url),
       live_url: sanitizeHttpUrl(it.live_url),
       status: it.tab === 'ideas' ? it.status ?? 'spark' : null,

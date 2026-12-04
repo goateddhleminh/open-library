@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Plus } from 'lucide-react';
-import { getItemHref, SUBMIT_ISSUE_URL } from '@/lib/constants';
+import { getItemHref } from '@/lib/constants';
 import type { LibraryItem } from '@/lib/types';
 
 export function FeaturedStrip({ items }: { items: LibraryItem[] }) {
@@ -29,15 +29,13 @@ export function FeaturedStrip({ items }: { items: LibraryItem[] }) {
               Have a great AI prompt, agent skill, or UI reference worth sharing? Submit it and help build the open archive.
             </p>
           </div>
-          <a
-            href={SUBMIT_ISSUE_URL}
-            target="_blank"
-            rel="noreferrer"
+          <Link
+            href="/submit?tab=prompts"
             className="tactile inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-fg)] hover:opacity-95"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Submit a prompt</span>
-          </a>
+          </Link>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

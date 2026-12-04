@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Moon, Plus, Search, Sun } from 'lucide-react';
-import { SUBMIT_ISSUE_URL, TABS } from '@/lib/constants';
+import { TABS } from '@/lib/constants';
 import { APPLE_SPRING } from '@/lib/motion';
 import { BrandMark } from '@/components/BrandMark';
 import { useTheme } from '@/components/ThemeProvider';
@@ -77,16 +77,14 @@ export function Navbar() {
             </kbd>
           </button>
 
-          <a
-            href={SUBMIT_ISSUE_URL}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Submit a new entry via GitHub"
+          <Link
+            href="/submit"
+            aria-label="Submit a new entry to Open Library"
             className="tactile hidden h-11 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)] hover:opacity-95 sm:inline-flex"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Submit</span>
-          </a>
+          </Link>
 
           <button
             type="button"

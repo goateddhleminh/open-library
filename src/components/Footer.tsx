@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Github, Plus } from 'lucide-react';
-import { GITHUB_REPO_URL, SUBMIT_ISSUE_URL, TABS } from '@/lib/constants';
+import { GITHUB_REPO_URL, TABS } from '@/lib/constants';
 import { BrandMark } from '@/components/BrandMark';
 
 export function Footer() {
@@ -40,15 +40,13 @@ export function Footer() {
             >
               About
             </Link>
-            <a
-              href={SUBMIT_ISSUE_URL}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href="/submit"
               className="tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 text-[var(--accent-fg)] hover:opacity-95"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Submit</span>
-            </a>
+            </Link>
             <a
               href={GITHUB_REPO_URL}
               target="_blank"

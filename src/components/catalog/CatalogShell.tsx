@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Plus, Search, X } from 'lucide-react';
-import { COMMON_TOOLS, SUBMIT_ISSUE_URL, TAB_MAP } from '@/lib/constants';
+import { COMMON_TOOLS, TAB_MAP } from '@/lib/constants';
 import { ItemCard } from '@/components/catalog/ItemCard';
 import type { CategoryWithCount, LibraryItem, SortKey, TabKey } from '@/lib/types';
 
@@ -320,15 +320,13 @@ export function CatalogShell({
                     Clear filters
                   </Link>
                 )}
-                <a
-                  href={SUBMIT_ISSUE_URL}
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  href={`/submit?tab=${tab}`}
                   className="tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] hover:opacity-95"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Submit a prompt</span>
-                </a>
+                  <span>Submit to {meta.shortLabel}</span>
+                </Link>
               </div>
             </div>
           ) : (

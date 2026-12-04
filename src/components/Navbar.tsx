@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Lock, Moon, Search, Sun } from 'lucide-react';
 import { TABS } from '@/lib/constants';
 import { APPLE_SPRING } from '@/lib/motion';
+import { BrandMark } from '@/components/BrandMark';
 import { useTheme } from '@/components/ThemeProvider';
 
 export function Navbar() {
@@ -19,11 +20,12 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--glass)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-end justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Editorial Serif Wordmark */}
+        {/* Brand Logo + Wordmark */}
         <Link
           href="/"
           className="tactile flex h-16 items-center gap-2.5 text-[var(--fg)]"
         >
+          <BrandMark className="h-7 w-7 shrink-0" />
           <span className="text-[17px] font-semibold leading-none tracking-[-0.025em]">
             Open Library
           </span>

@@ -24,7 +24,7 @@ export async function TabPageServer({
   const page = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1);
   const pageSize = 24;
 
-  const [categories, { items, total, allTags, allTools }] = await Promise.all([
+  const [categories, { items, total, tabTotal, allTags, allTools }] = await Promise.all([
     getCategoriesByTab(tab),
     getItemsByTab({
       tab,
@@ -44,6 +44,7 @@ export async function TabPageServer({
       categories={categories}
       items={items}
       total={total}
+      tabTotal={tabTotal}
       allTags={allTags}
       allTools={allTools}
       activeCategory={sp.category}

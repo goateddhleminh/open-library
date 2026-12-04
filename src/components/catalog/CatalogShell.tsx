@@ -13,6 +13,7 @@ interface CatalogShellProps {
   categories: CategoryWithCount[];
   items: LibraryItem[];
   total: number;
+  tabTotal: number;
   allTags: string[];
   allTools: string[];
   activeCategory?: string;
@@ -29,6 +30,7 @@ export function CatalogShell({
   categories,
   items,
   total,
+  tabTotal,
   allTags,
   allTools,
   activeCategory,
@@ -146,7 +148,7 @@ export function CatalogShell({
                   }`}
                 >
                   <span>All {meta.shortLabel}</span>
-                  <span className="font-mono text-xs tabular-nums">{total}</span>
+                  <span className="font-mono text-xs tabular-nums">{tabTotal}</span>
                 </Link>
               </li>
               {categories.map((cat) => {

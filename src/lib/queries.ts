@@ -190,9 +190,15 @@ const getItemsByTabCached = unstable_cache(
     sort: SortKey,
     page: number,
     pageSize: number
-  ): Promise<{ items: LibraryItem[]; total: number; allTags: string[]; allTools: string[] }> => {
+  ): Promise<{
+    items: LibraryItem[];
+    total: number;
+    tabTotal: number;
+    allTags: string[];
+    allTools: string[];
+  }> => {
     const supabase = createPublicSupabase();
-    if (!supabase) return { items: [], total: 0, allTags: [], allTools: [] };
+    if (!supabase) return { items: [], total: 0, tabTotal: 0, allTags: [], allTools: [] };
 
     let categoryId: string | undefined;
     if (categorySlug) {
@@ -203,7 +209,11 @@ const getItemsByTabCached = unstable_cache(
         .eq('slug', categorySlug)
         .maybeSingle();
       if (!cat) {
-        return { items: [], total: 0, allTags: [], allTools: [] };
+        const { count: fullTabCount } = await supabase
+          .from('items')
+          .select('id', { count: 'exact', head: true })
+          .eq('tab', tab);
+        return { items: [], total: 0, tabTotal: fullTabCount ?? 0, allTags: [], allTools: [] };
       }
       categoryId = cat.id;
     }
@@ -254,17 +264,24 @@ const getItemsByTabCached = unstable_cache(
     return {
       items: ((data ?? []) as RawItemRow[]).map(mapItemRow),
       total: count ?? 0,
+      tabTotal: (facetRows ?? []).length,
       allTags: Array.from(tagSet).sort((a, b) => a.localeCompare(b)),
       allTools: Array.from(toolSet).sort((a, b) => a.localeCompare(b)),
     };
   },
-  ['open-library-items-by-tab-v2'],
+  ['open-library-items-by-tab-v3'],
   { revalidate: CACHE_REVALIDATE_SECONDS, tags: [LIBRARY_CACHE_TAG] }
 );
 
 export async function getItemsByTab(
   params: ItemQueryParams
-): Promise<{ items: LibraryItem[]; total: number; allTags: string[]; allTools: string[] }> {
+): Promise<{
+  items: LibraryItem[];
+  total: number;
+  tabTotal: number;
+  allTags: string[];
+  allTools: string[];
+}> {
   const q = normalizeItemQuery(params);
   return getItemsByTabCached(
     q.tab,
